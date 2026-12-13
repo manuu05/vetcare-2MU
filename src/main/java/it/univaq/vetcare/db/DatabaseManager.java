@@ -19,7 +19,8 @@ public class DatabaseManager {
 
     private static final String[] MIGRATION_SCRIPTS = {
             "schema.sql",
-            "schema_sprint2.sql"
+            "schema_sprint2.sql",
+            "schema_sprint3.sql"
     };
 
     private final String jdbcUrl;
