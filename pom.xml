@@ -5,11 +5,11 @@
 
     <groupId>it.univaq.vetcare</groupId>
     <artifactId>vetcare-app</artifactId>
-    <version>2.0.0-SPRINT2</version>
+    <version>3.0.0-SPRINT3</version>
     <packaging>jar</packaging>
 
     <name>VetCare - Gestione Ambulatorio Veterinario (Gruppo 2MU)</name>
-    <description>Progetto Metodi di Sviluppo Agile - Sprint 2 (Team Duff Tech - Gruppo 2MU)</description>
+    <description>Progetto Metodi di Sviluppo Agile - Sprint 3 (Team Duff Tech - Gruppo 2MU)</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
