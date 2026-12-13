@@ -14,7 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Finestra principale Desktop di VetCare v2.0 (Sprint 2 - Gruppo 2MU - 19 SP + RF-01).
+ * Finestra principale Desktop di VetCare v3.0 (Sprint 3 - Gruppo 2MU).
  */
 public class VetCareMainFrame extends JFrame {
 
@@ -27,12 +27,14 @@ public class VetCareMainFrame extends JFrame {
     private final PrimaryContactPanel primaryContactPanel;
     private final MedicalRecordPanel medicalRecordPanel;
     private final ClinicAgendaPanel clinicAgendaPanel;
+    private final OperatingTablePanel operatingTablePanel;
+    private final EmergencyReschedulingPanel emergencyReschedulingPanel;
 
     public VetCareMainFrame(AnimalService animalService,
                             OwnerService ownerService,
                             AllergyAlertService allergyAlertService,
                             OperatingTableSchedulerSpike schedulerSpike) {
-        this(animalService, ownerService, allergyAlertService, schedulerSpike, null, null, null, null);
+        this(animalService, ownerService, allergyAlertService, schedulerSpike, null, null, null, null, null, null);
     }
 
     public VetCareMainFrame(AnimalService animalService,
@@ -43,12 +45,27 @@ public class VetCareMainFrame extends JFrame {
                             MedicalRecordService medicalRecordService,
                             PrescriptionSafetyService prescriptionSafetyService,
                             ClinicAgendaService clinicAgendaService) {
-        super("VetCare Desktop v2.0 - Gestione Ambulatorio Veterinario (Sprint 2 - Gruppo 2MU)");
+        this(animalService, ownerService, allergyAlertService, schedulerSpike,
+                primaryContactService, medicalRecordService, prescriptionSafetyService,
+                clinicAgendaService, null, null);
+    }
+
+    public VetCareMainFrame(AnimalService animalService,
+                            OwnerService ownerService,
+                            AllergyAlertService allergyAlertService,
+                            OperatingTableSchedulerSpike schedulerSpike,
+                            PrimaryContactService primaryContactService,
+                            MedicalRecordService medicalRecordService,
+                            PrescriptionSafetyService prescriptionSafetyService,
+                            ClinicAgendaService clinicAgendaService,
+                            OperatingTableService operatingTableService,
+                            EmergencyCodeRedService emergencyCodeRedService) {
+        super("VetCare Desktop v3.0 - Gestione Ambulatorio Veterinario (Sprint 3 - Gruppo 2MU)");
         this.allergyAlertService = allergyAlertService;
         this.schedulerSpike = schedulerSpike;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1220, 780);
+        setSize(1340, 800);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(8, 8));
 
@@ -56,7 +73,7 @@ public class VetCareMainFrame extends JFrame {
         JPanel brandBar = new JPanel(new BorderLayout());
         brandBar.setBackground(new Color(25, 55, 109));
         brandBar.setBorder(new EmptyBorder(8, 16, 8, 16));
-        JLabel titleLbl = new JLabel("VETCARE CLINIC v2.0 - Sistema Informativo Veterinario (Sprint 2 - Gruppo 2MU)");
+        JLabel titleLbl = new JLabel("VETCARE CLINIC v3.0 - Sistema Informativo Veterinario (Sprint 3 - Gruppo 2MU)");
         titleLbl.setForeground(Color.WHITE);
         titleLbl.setFont(new Font("SansSerif", Font.BOLD, 16));
         brandBar.add(titleLbl, BorderLayout.WEST);
@@ -68,16 +85,16 @@ public class VetCareMainFrame extends JFrame {
 
         animalFormPanel = new AnimalFormPanel(animalService);
         ownerManagementPanel = new OwnerManagementPanel(ownerService, animalService);
-
         primaryContactPanel = primaryContactService != null
-                ? new PrimaryContactPanel(primaryContactService, animalService, ownerService)
-                : null;
+                ? new PrimaryContactPanel(primaryContactService, animalService, ownerService) : null;
         medicalRecordPanel = (medicalRecordService != null && prescriptionSafetyService != null)
-                ? new MedicalRecordPanel(animalService, medicalRecordService, prescriptionSafetyService)
-                : null;
+                ? new MedicalRecordPanel(animalService, medicalRecordService, prescriptionSafetyService) : null;
         clinicAgendaPanel = clinicAgendaService != null
-                ? new ClinicAgendaPanel(clinicAgendaService, animalService)
-                : null;
+                ? new ClinicAgendaPanel(clinicAgendaService, animalService) : null;
+        operatingTablePanel = operatingTableService != null
+                ? new OperatingTablePanel(operatingTableService, animalService) : null;
+        emergencyReschedulingPanel = emergencyCodeRedService != null
+                ? new EmergencyReschedulingPanel(emergencyCodeRedService, animalService) : null;
 
         animalFormPanel.setOnAnimalSelectedListener(this::updateTopAllergyBanner);
         if (primaryContactPanel != null) {
@@ -97,10 +114,17 @@ public class VetCareMainFrame extends JFrame {
                 }
             });
         }
+        if (operatingTablePanel != null) {
+            operatingTablePanel.setOnScheduleChangedCallback(this::refreshSchedulingTabs);
+        }
+        if (emergencyReschedulingPanel != null) {
+            emergencyReschedulingPanel.setOnEmergencyOrRescheduleCallback(this::refreshSchedulingTabs);
+        }
 
         animalFormPanel.setOnAnimalSavedListener((savedAnimal, allergySubstance) -> {
             if (allergySubstance != null && !allergySubstance.trim().isEmpty()) {
-                this.allergyAlertService.registerAllergy(savedAnimal.getId(), allergySubstance.trim(), "CRITICA", "Segnalata in anagrafica");
+                this.allergyAlertService.registerAllergy(savedAnimal.getId(), allergySubstance.trim(), "CRITICA",
+                        "Segnalata in anagrafica");
             }
             refreshAllTabs();
             updateTopAllergyBanner(savedAnimal);
@@ -108,18 +132,24 @@ public class VetCareMainFrame extends JFrame {
 
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("SansSerif", Font.BOLD, 12));
-        tabbedPane.addTab("1. Anagrafica Animali (US-01 / US-06)", animalFormPanel);
-        tabbedPane.addTab("2. Proprietari N:M (US-02 / TK-02)", ownerManagementPanel);
+        tabbedPane.addTab("1. Anagrafica Animali (US-01/06)", animalFormPanel);
+        tabbedPane.addTab("2. Proprietari N:M (US-02/TK-02)", ownerManagementPanel);
         if (primaryContactPanel != null) {
-            tabbedPane.addTab("3. Comproprietà & Referente Primario (US-03)", primaryContactPanel);
+            tabbedPane.addTab("3. Comproprietà & Referente (US-03)", primaryContactPanel);
         }
         if (medicalRecordPanel != null) {
-            tabbedPane.addTab("4. Cartella Clinica & Blocco Allergie (US-08 / US-09 / US-07)", medicalRecordPanel);
+            tabbedPane.addTab("4. Cartella & Allergie (US-07/08/09)", medicalRecordPanel);
         }
         if (clinicAgendaPanel != null) {
             tabbedPane.addTab("5. Agenda 3 Veterinari (US-11)", clinicAgendaPanel);
         }
-        tabbedPane.addTab("6. Prototipo Spike Refactored (SP-01 / RF-01)", buildSpikeTab());
+        if (operatingTablePanel != null) {
+            tabbedPane.addTab("6. Tavolo Operatorio Unico (US-12)", operatingTablePanel);
+        }
+        if (emergencyReschedulingPanel != null) {
+            tabbedPane.addTab("7. Urgenze & Rescheduling 1-Click (US-13/14)", emergencyReschedulingPanel);
+        }
+        tabbedPane.addTab("8. Spike Lab (SP-01/RF-01)", buildSpikeTab());
 
         add(tabbedPane, BorderLayout.CENTER);
         refreshAllTabs();
@@ -131,6 +161,18 @@ public class VetCareMainFrame extends JFrame {
         }
         String bannerText = this.allergyAlertService.buildCriticalBannerText(animal.getId());
         allergyBanner.updateAlertBanner(bannerText, animal.getName());
+    }
+
+    private void refreshSchedulingTabs() {
+        if (clinicAgendaPanel != null) {
+            clinicAgendaPanel.refreshAgendaViews();
+        }
+        if (operatingTablePanel != null) {
+            operatingTablePanel.refreshViews();
+        }
+        if (emergencyReschedulingPanel != null) {
+            emergencyReschedulingPanel.refreshProposalsTable();
+        }
     }
 
     private void refreshAllTabs() {
@@ -145,6 +187,12 @@ public class VetCareMainFrame extends JFrame {
         if (clinicAgendaPanel != null) {
             clinicAgendaPanel.refreshData();
         }
+        if (operatingTablePanel != null) {
+            operatingTablePanel.refreshData();
+        }
+        if (emergencyReschedulingPanel != null) {
+            emergencyReschedulingPanel.refreshData();
+        }
     }
 
     private JPanel buildSpikeTab() {
@@ -156,7 +204,8 @@ public class VetCareMainFrame extends JFrame {
         logArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
 
         JPanel ctrlPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
-        ctrlPanel.setBorder(new TitledBorder("SP-01 & RF-01: Simulatore Conflitti con gestione esplicita try/catch (< 200ms)"));
+        ctrlPanel.setBorder(
+                new TitledBorder("SP-01 & RF-01: Simulatore Conflitti con gestione esplicita try/catch (< 200ms)"));
 
         JButton btnRunSpikeSimulation = new JButton("Esegui Simulazione Conflitto & Rescheduling nel catch");
         btnRunSpikeSimulation.setBackground(new Color(198, 40, 40));
@@ -169,12 +218,15 @@ public class VetCareMainFrame extends JFrame {
             sb.append("=== AVVIO SIMULAZIONE SPIKE SP-01 (Refactored RF-01 con try/catch esplicito) ===\n\n");
 
             LocalDateTime base = LocalDate.now().atTime(9, 0);
-            AppointmentSlot surgery1 = new AppointmentSlot("SLOT-CHIR-01", 1, "Rex (Chirurgia Ortopedica)", base, base.plusHours(1), true);
+            AppointmentSlot surgery1 = new AppointmentSlot("SLOT-CHIR-01", 1, "Rex (Chirurgia Ortopedica)", base,
+                    base.plusHours(1), true);
             schedulerSpike.scheduleSlot(surgery1);
             sb.append("1. Prenotato con successo: ").append(surgery1).append("\n\n");
 
-            AppointmentSlot overlappingSurgery = new AppointmentSlot("SLOT-CHIR-02", 2, "Milo (Chirurgia Addominale)", base.plusMinutes(30), base.plusMinutes(90), true);
-            sb.append("2. Tentativo prenotazione simultanea sul Tavolo Operatorio Unico:\n   ").append(overlappingSurgery).append("\n");
+            AppointmentSlot overlappingSurgery = new AppointmentSlot("SLOT-CHIR-02", 2, "Milo (Chirurgia Addominale)",
+                    base.plusMinutes(30), base.plusMinutes(90), true);
+            sb.append("2. Tentativo prenotazione simultanea sul Tavolo Operatorio Unico:\n   ")
+                    .append(overlappingSurgery).append("\n");
             long t0 = System.nanoTime();
             try {
                 schedulerSpike.scheduleSlot(overlappingSurgery);
@@ -186,8 +238,10 @@ public class VetCareMainFrame extends JFrame {
                 sb.append("   -> Slot Riallocato Proposto: ").append(proposal).append("\n\n");
             }
 
-            AppointmentSlot overlappingVetVisit = new AppointmentSlot("SLOT-VIS-03", 1, "Luna (Visita Vaccinale)", base.plusMinutes(15), base.plusMinutes(45), false);
-            sb.append("3. Tentativo visita ordinaria su Veterinario #1 mentre e' in sala operatoria:\n   ").append(overlappingVetVisit).append("\n");
+            AppointmentSlot overlappingVetVisit = new AppointmentSlot("SLOT-VIS-03", 1, "Luna (Visita Vaccinale)",
+                    base.plusMinutes(15), base.plusMinutes(45), false);
+            sb.append("3. Tentativo visita ordinaria su Veterinario #1 mentre e' in sala operatoria:\n   ")
+                    .append(overlappingVetVisit).append("\n");
             long t1 = System.nanoTime();
             try {
                 schedulerSpike.scheduleSlot(overlappingVetVisit);
